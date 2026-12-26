@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Companies &amp; Roles — InterviewHub{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold text-dark mb-1">Companies &amp; Roles</h1>
+    <p class="text-secondary mb-0">
+      Quickly explore interview counts and difficulty distribution across companies and roles.
+    </p>
+  </div>
+  <a href="{{ url_for('share') }}" class="btn btn-primary btn-sm px-3 py-2 align-self-start">
+    <i class="bi bi-plus-lg me-1"></i>Add Experience
+  </a>
+</div>
+
+<ul class="nav nav-pills mb-4" id="categoryTabs" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button
+      class="nav-link active"
+      id="companies-tab"
+      data-bs-toggle="pill"
+      data-bs-target="#companies-pane"
+      type="button"
+      role="tab"
+      aria-controls="companies-pane"
+      aria-selected="true"
+    >
+      <i class="bi bi-buildings me-1"></i>Companies ({{ company_rows|length }})
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button
+      class="nav-link"
+      id="roles-tab"
+      data-bs-toggle="pill"
+      data-bs-target="#roles-pane"
+      type="button"
+      role="tab"
+      aria-controls="roles-pane"
+      aria-selected="false"
+    >
+      <i class="bi bi-person-badge me-1"></i>Roles ({{ role_rows|length }})
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content" id="categoryTabsContent">
+  <div class="tab-pane fade show active" id="companies-pane" role="tabpanel" aria-labelledby="companies-tab">
+    {% if company_rows %}
+      <div class="row g-3">
+        {% for row in company_rows %}
+          {% set easy_pct = (row['easy_count'] / row['total'] * 100)|round(0)|int %}
+          {% set med_pct = (row['medium_count'] / row['total'] * 100)|round(0)|int %}
+          {% set hard_pct = 100 - easy_pct - med_pct %}
+          <div class="col-12 col-md-6 col-xl-4">
+            <div class="card border rounded-4 shadow-sm h-100 bg-white experience-card">
+              <div class="card-body p-4 d-flex flex-column">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                  <div class="d-flex align-items-center gap-2 min-w-0">
+                    <div class="company-avatar rounded-3 flex-shrink-0">{{ row['company'][:1]|upper }}</div>
+                    <div class="min-w-0">
+                      <h2 class="h6 fw-semibold text-dark mb-0 text-truncate">{{ row['company'] }}</h2>
+                      <div class="small text-muted">
+                        {{ row['total'] }} {{ 'post' if row['total'] == 1 else 'posts' }}
+                        &middot; {{ row['role_count'] }} {{ 'role' if row['role_count'] == 1 else 'roles' }}
+                      </div>
+                    </div>
+                  </div>
+                  <span class="badge text-bg-light border text-dark">
+                    <i class="bi bi-star-fill text-warning me-1"></i>{{ row['avg_rating'] }}
+                  </span>
+                </div>
+
+                <div class="progress rounded-pill mb-2" style="height: 8px;" aria-label="Difficulty distribution">
+                  {% if row['easy_count'] %}
+                    <div class="progress-bar bg-success" style="width: {{ easy_pct }}%" title="Easy: {{ row['easy_count'] }}"></div>
+                  {% endif %}
+                  {% if row['medium_count'] %}
+                    <div class="progress-bar bg-warning" style="width: {{ med_pct }}%" title="Medium: {{ row['medium_count'] }}"></div>
+                  {% endif %}
+                  {% if row['hard_count'] %}
+                    <div class="progress-bar bg-danger" style="width: {{ hard_pct }}%" title="Hard: {{ row['hard_count'] }}"></div>
+                  {% endif %}
+                </div>
+
+                <div class="d-flex gap-2 small text-muted mb-3">
+                  <span><span class="legend-dot bg-success"></span>{{ row['easy_count'] }} Easy</span>
+                  <span><span class="legend-dot bg-warning"></span>{{ row['medium_count'] }} Medium</span>
+                  <span><span class="legend-dot bg-danger"></span>{{ row['hard_count'] }} Hard</span>
+                </div>
+
+                <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top small">
+                  <a href="{{ url_for('index', company=row['company']) }}" class="text-decoration-none fw-medium">
+                    View experiences <i class="bi bi-arrow-right-short"></i>
+                  </a>
+                  <a href="{{ url_for('share', company=row['company']) }}" class="text-decoration-none text-muted">
+                    + Add
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-muted">No companies yet. Share the first experience!</p>
+    {% endif %}
+  </div>
+
+  <div class="tab-pane fade" id="roles-pane" role="tabpanel" aria-labelledby="roles-tab">
+    {% if role_rows %}
+      <div class="card border rounded-4 shadow-sm bg-white overflow-hidden">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-4">Role</th>
+                <th class="text-center">Experiences</th>
+                <th class="text-center">Companies</th>
+                <th>Difficulty Mix</th>
+                <th class="text-end pe-4">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in role_rows %}
+                <tr>
+                  <td class="ps-4 fw-medium text-dark">{{ row['role'] }}</td>
+                  <td class="text-center">{{ row['total'] }}</td>
+                  <td class="text-center">{{ row['company_count'] }}</td>
+                  <td>
+                    <div class="d-flex flex-wrap gap-1">
+                      {% if row['easy_count'] %}
+                        <span class="badge rounded-pill text-bg-success-subtle text-success">{{ row['easy_count'] }} Easy</span>
+                      {% endif %}
+                      {% if row['medium_count'] %}
+                        <span class="badge rounded-pill text-bg-warning-subtle text-warning-emphasis">{{ row['medium_count'] }} Medium</span>
+                      {% endif %}
+                      {% if row['hard_count'] %}
+                        <span class="badge rounded-pill text-bg-danger-subtle text-danger">{{ row['hard_count'] }} Hard</span>
+                      {% endif %}
+                    </div>
+                  </td>
+                  <td class="text-end pe-4">
+                    <a href="{{ url_for('index', role=row['role']) }}" class="btn btn-outline-primary btn-sm">
+                      Browse
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% else %}
+      <p class="text-muted">No roles yet. Share the first experience!</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Page Not Found — InterviewHub{% endblock %}
+
+{% block content %}
+<div class="card border rounded-4 shadow-sm bg-white my-5 mx-auto" style="max-width: 520px;">
+  <div class="card-body text-center p-5">
+    <div class="display-5 fw-bold text-primary mb-2">404</div>
+    <h1 class="h5 fw-semibold mb-2">Page not found</h1>
+    <p class="text-secondary mb-4">The experience or page you are looking for does not exist or was removed.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Back to Browse</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Interview Experiences — InterviewHub{% endblock %}
+
+{% block content %}
+<section class="hero-card rounded-4 p-4 p-md-5 mb-4 border bg-white">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-7">
+      <span class="badge text-bg-primary-subtle text-primary border border-primary-subtle mb-2">
+        Community Interview Notes
+      </span>
+      <h1 class="h2 fw-bold mb-2 text-dark">Share &amp; Browse Interview Experiences</h1>
+      <p class="text-secondary mb-3 mb-md-4">
+        Explore real interview rounds, questions, and preparation tips organized by company, role, and difficulty level.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('share') }}" class="btn btn-primary px-4">
+          <i class="bi bi-pencil-square me-1"></i>Share Your Experience
+        </a>
+        <a href="{{ url_for('companies') }}" class="btn btn-outline-secondary px-3">
+          <i class="bi bi-buildings me-1"></i>Browse by Company
+        </a>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="row g-2 g-sm-3">
+        <div class="col-6">
+          <div class="stat-tile rounded-3 p-3 h-100">
+            <div class="stat-value text-dark">{{ stats['total'] or 0 }}</div>
+            <div class="stat-label">Experiences</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="stat-tile rounded-3 p-3 h-100">
+            <div class="stat-value text-dark">{{ stats['company_count'] or 0 }}</div>
+            <div class="stat-label">Companies</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="stat-tile rounded-3 p-3 h-100">
+            <div class="stat-value text-dark">{{ stats['role_count'] or 0 }}</div>
+            <div class="stat-label">Roles</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="stat-tile rounded-3 p-3 h-100">
+            <div class="d-flex flex-wrap gap-1 mb-1">
+              <span class="badge rounded-pill text-bg-success-subtle text-success">{{ stats['easy_count'] or 0 }} E</span>
+              <span class="badge rounded-pill text-bg-warning-subtle text-warning-emphasis">{{ stats['medium_count'] or 0 }} M</span>
+              <span class="badge rounded-pill text-bg-danger-subtle text-danger">{{ stats['hard_count'] or 0 }} H</span>
+            </div>
+            <div class="stat-label">Difficulty Mix</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card border shadow-sm rounded-4 mb-4">
+  <div class="card-body p-3 p-md-4">
+    <form method="get" action="{{ url_for('index') }}" class="row g-2 g-md-3 align-items-end" id="filterForm">
+      <div class="col-12 col-lg-3">
+        <label for="q" class="form-label small fw-medium text-secondary mb-1">Search</label>
+        <div class="input-group">
+          <span class="input-group-text bg-white border-end-0 text-muted">
+            <i class="bi bi-search"></i>
+          </span>
+          <input
+            type="search"
+            class="form-control border-start-0 ps-0"
+            id="q"
+            name="q"
+            value="{{ filters.q }}"
+            placeholder="Keyword, topic, question..."
+          >
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <label for="company" class="form-label small fw-medium text-secondary mb-1">Company</label>
+        <select class="form-select" id="company" name="company">
+          <option value="">All companies</option>
+          {% for c in companies %}
+            <option value="{{ c }}" {% if filters.company|lower == c|lower %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <label for="role" class="form-label small fw-medium text-secondary mb-1">Role</label>
+        <select class="form-select" id="role" name="role">
+          <option value="">All roles</option>
+          {% for r in roles %}
+            <option value="{{ r }}" {% if filters.role|lower == r|lower %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <label for="difficulty" class="form-label small fw-medium text-secondary mb-1">Difficulty</label>
+        <select class="form-select" id="difficulty" name="difficulty">
+          <option value="">All levels</option>
+          {% for d in DIFFICULTIES %}
+            <option value="{{ d }}" {% if filters.difficulty == d %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-6 col-lg-1">
+        <label for="outcome" class="form-label small fw-medium text-secondary mb-1">Outcome</label>
+        <select class="form-select" id="outcome" name="outcome">
+          <option value="">Any</option>
+          {% for o in OUTCOMES %}
+            <option value="{{ o }}" {% if filters.outcome == o %}selected{% endif %}>{{ o }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-6 col-lg-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">
+          <i class="bi bi-funnel me-1"></i>Filter
+        </button>
+        {% if has_active_filters or filters.sort != 'newest' %}
+          <a href="{{ url_for('index') }}" class="btn btn-outline-secondary" title="Clear filters">
+            <i class="bi bi-x-lg"></i>
+          </a>
+        {% endif %}
+      </div>
+      <div class="col-12 d-flex flex-wrap justify-content-between align-items-center pt-1 gap-2">
+        <div class="small text-muted">
+          Showing <strong>{{ experiences|length }}</strong> of <strong>{{ total_filtered }}</strong>
+          {% if total_filtered == 1 %}experience{% else %}experiences{% endif %}
+          {% if has_active_filters %}(filtered){% endif %}
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <label for="sort" class="small text-muted mb-0">Sort:</label>
+          <select class="form-select form-select-sm w-auto" id="sort" name="sort" data-auto-submit="true">
+            {% for key, (label, _) in SORT_OPTIONS.items() %}
+              <option value="{{ key }}" {% if filters.sort == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+{% if experiences %}
+  <div class="row g-3 g-md-4">
+    {% for exp in experiences %}
+      <div class="col-12 col-md-6 col-xl-4">
+        <article class="card experience-card h-100 border rounded-4 shadow-sm bg-white">
+          <div class="card-body d-flex flex-column p-4">
+            <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                <div class="company-avatar rounded-3 flex-shrink-0">
+                  {{ exp['company'][:1]|upper }}
+                </div>
+                <div class="min-w-0">
+                  <div class="fw-semibold text-dark text-truncate">{{ exp['company'] }}</div>
+                  <div class="small text-secondary text-truncate">{{ exp['role'] }}</div>
+                </div>
+              </div>
+              <span class="badge rounded-pill flex-shrink-0 {{ exp['difficulty']|difficulty_badge }}">
+                {{ exp['difficulty'] }}
+              </span>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+              <span class="badge rounded-pill {{ exp['outcome']|outcome_badge }}">
+                {{ exp['outcome'] }}
+              </span>
+              <span class="small text-muted">
+                <i class="bi bi-layers me-1"></i>{{ exp['rounds'] }} {{ 'round' if exp['rounds'] == 1 else 'rounds' }}
+              </span>
+              <span class="small text-warning ms-auto" title="Rating: {{ exp['rating'] }} / 5">
+                {% for i in range(1, 6) %}
+                  <i class="bi {% if i <= exp['rating'] %}bi-star-fill{% else %}bi-star text-body-tertiary{% endif %}"></i>
+                {% endfor %}
+              </span>
+            </div>
+
+            <p class="card-text text-secondary small summary-preview mb-3 flex-grow-1">
+              {{ exp['summary'] }}
+            </p>
+
+            <div class="d-flex align-items-center justify-content-between pt-3 border-top mt-auto small">
+              <div class="text-muted text-truncate me-2">
+                <i class="bi bi-person me-1"></i>{{ exp['author'] }}
+                {% if exp['interview_date'] %}
+                  &middot; {{ exp['interview_date']|format_date }}
+                {% endif %}
+              </div>
+              <a href="{{ url_for('detail', exp_id=exp['id']) }}" class="text-decoration-none fw-medium flex-shrink-0">
+                Read more <i class="bi bi-arrow-right-short"></i>
+              </a>
+            </div>
+          </div>
+        </article>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if total_pages > 1 %}
+    <nav aria-label="Experience pages" class="mt-4">
+      <ul class="pagination justify-content-center mb-0">
+        <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+          <a
+            class="page-link"
+            href="{{ url_for('index', q=filters.q, company=filters.company, role=filters.role, difficulty=filters.difficulty, outcome=filters.outcome, sort=filters.sort, page=page-1) }}"
+          >
+            Previous
+          </a>
+        </li>
+        {% for p in range(1, total_pages + 1) %}
+          <li class="page-item {% if p == page %}active{% endif %}">
+            <a
+              class="page-link"
+              href="{{ url_for('index', q=filters.q, company=filters.company, role=filters.role, difficulty=filters.difficulty, outcome=filters.outcome, sort=filters.sort, page=p) }}"
+            >
+              {{ p }}
+            </a>
+          </li>
+        {% endfor %}
+        <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+          <a
+            class="page-link"
+            href="{{ url_for('index', q=filters.q, company=filters.company, role=filters.role, difficulty=filters.difficulty, outcome=filters.outcome, sort=filters.sort, page=page+1) }}"
+          >
+            Next
+          </a>
+        </li>
+      </ul>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="card border rounded-4 shadow-sm bg-white">
+    <div class="card-body text-center py-5">
+      <div class="empty-icon mx-auto mb-3 rounded-circle d-inline-flex align-items-center justify-content-center">
+        <i class="bi bi-search fs-4 text-primary"></i>
+      </div>
+      <h2 class="h5 fw-semibold mb-2">No interview experiences found</h2>
+      <p class="text-muted mb-4">
+        {% if has_active_filters %}
+          Try adjusting or clearing your filters to see more experiences.
+        {% else %}
+          Be the first to share an interview experience with the community.
+        {% endif %}
+      </p>
+      <div class="d-flex justify-content-center gap-2">
+        {% if has_active_filters %}
+          <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Clear Filters</a>
+        {% endif %}
+        <a href="{{ url_for('share') }}" class="btn btn-primary">Share Experience</a>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
